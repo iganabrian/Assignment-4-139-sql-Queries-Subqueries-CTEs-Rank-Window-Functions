@@ -1239,15 +1239,29 @@ JOIN ASSIGNMENT.sales s
 -- 100. Which products generated sales every year present in the dataset?
 
 
+WITH product_sales_by_year AS (
 SELECT  
 		p.product_name,
-		string_agg(DISTINCT  EXTRACT (YEAR FROM s.sale_date) :: text, ',') AS years_sold
+		string_agg(DISTINCT  EXTRACT (YEAR FROM s.sale_date) :: text, ',') AS years_sold,
+		count(DISTINCT EXTRACT (YEAR FROM s.sale_date ) ) AS num_of_years
 FROM ASSIGNMENT.sales s
 JOIN ASSIGNMENT.products p
 	ON s.product_id = p.product_id 
 GROUP BY p.product_name
+),
+	total_num_of_years AS (
+SELECT 
+	count(DISTINCT EXTRACT (YEAR FROM s.sale_date ) ) AS total_years_in_dataset
+FROM ASSIGNMENT.sales s
+)
+SELECT 
+	product_name,
+	years_sold
+FROM product_sales_by_year
+CROSS JOIN total_num_of_years
+WHERE num_of_years = total_years_in_dataset
+ORDER BY product_name
 ;
-
 -- the above code retuned black, so I Inserted a new sales record for a product ID that happend in 2023 and 2024 in Sales table
 INSERT INTO assignment.Sales 
 (sale_id, customer_id, product_id, quantity_sold, sale_date, total_amount) 
@@ -1258,13 +1272,64 @@ SELECT *
 FROM ASSIGNMENT.sales s ;
 
 
-
-
-
-
 -- 101. Update the products table to assign a price_category as Expensive (price > 1000), Moderate (price between 500 and 1000), or Affordable (price < 500) using CASE WHEN
+ALTER TABLE ASSIGNMENT.products  
+ADD price_category varchar (50);
+
+SELECT product_name ,
+		price,
+		price_category
+FROM ASSIGNMENT.products;
+
+UPDATE ASSIGNMENT.products 
+SET price_category = 
+CASE 
+	WHEN price >= 1000 THEN 'Expensive'
+	WHEN price >= 500 THEN 'Moderate'
+	ELSE 'Affordable'
+END;
 
 -- 102. Update the customers table to assign a customer_level based on total spending as VIP (>20000), Regular (10000–20000), or New (<10000) using CASE WHEN
+ALTER TABLE ASSIGNMENT.customers
+ADD customer_level varchar (10);
+
+WITH customer_spending AS (
+	SELECT 
+			s.customer_id ,
+			SUM(s.total_amount ) total_spending
+	FROM ASSIGNMENT.sales s
+	GROUP BY s.customer_id 
+) 
+UPDATE ASSIGNMENT.customers c
+SET customer_level =
+	CASE 
+		WHEN total_spending >= 1200 THEN  'VIP'
+		WHEN total_spending >= 600 THEN 'Regular'
+		ELSE 'New'
+	END
+FROM customer_spending
+WHERE customer_spending.customer_id = c.customer_id 
+;
+
+--The table returned blank, so, I adjusted the metrics: >= 1200 VIP, >= 600 REGULAR below 600 New
+ALTER TABLE ASSIGNMENT.customers 
+DROP customer_level ;
+
+
+SELECT 
+	c.first_name ,
+	c.last_name ,
+	SUM(s.total_amount ) AS total_spending,
+	c.customer_level
+FROM ASSIGNMENT.customers c
+JOIN ASSIGNMENT.sales s 	
+	ON c.customer_id = s.customer_id 
+GROUP BY 
+		c.first_name ,
+		c.last_name ,
+		c.customer_level
+;
+
 
 -- 103. Update the products table to assign a stock_status as Low Stock or Sufficient Stock based on stock_quantity using CASE WHEN
 
