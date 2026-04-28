@@ -1334,22 +1334,86 @@ GROUP BY
 -- 103. Update the products table to assign a stock_status as Low Stock or Sufficient Stock based on stock_quantity using CASE WHEN
 
 -- 104. Display each customer’s registration year from the registration_date
+SELECT 
+	c.first_name ,
+	c.last_name ,
+	c.registration_date ,
+	EXTRACT (YEAR FROM c.registration_date) AS registration_year
+FROM ASSIGNMENT.customers c ;
+
 
 -- 105. Count how many customers registered in each year
 
+WITH registration_year AS (
+		SELECT 
+			EXTRACT (YEAR FROM c.registration_date) AS registration_year,
+			count(c.customer_id ) AS number_of_customers
+		FROM ASSIGNMENT.customers c
+		GROUP BY EXTRACT (YEAR FROM c.registration_date) 
+)
+SELECT * 
+FROM registration_year 
+ORDER BY registration_year 
+;
+
 -- 106. Find the total sales amount for each month
 
+SELECT
+	TO_CHAR(S.sale_date , 'Mon') AS month_of_sale,
+	SUM(s.total_amount ) AS total_sales_per_month
+FROM ASSIGNMENT.sales s
+GROUP BY 	
+		TO_CHAR(S.sale_date , 'Mon'),
+		EXTRACT(MONTH FROM s.sale_date)	
+ORDER BY EXTRACT(MONTH FROM s.sale_date) ASC ;
+
+
 -- 107. Show all sales made in the year 2023
+WITH sales_of_year AS (
+SELECT 
+	DISTINCT EXTRACT(YEAR FROM s.sale_date) AS year_of_sale,
+	sum(s.total_amount) total_sales
+FROM ASSIGNMENT.sales s
+GROUP BY DISTINCT EXTRACT(YEAR FROM s.sale_date)
+)
+SELECT *
+FROM sales_of_year
+WHERE year_of_sale = '2023';
 
 -- 108. Find the total sales amount for each year
+SELECT 
+	DISTINCT EXTRACT(YEAR FROM s.sale_date) AS year_of_sale,
+	sum(s.total_amount) total_sales
+FROM ASSIGNMENT.sales s
+GROUP BY DISTINCT EXTRACT(YEAR FROM s.sale_date)
+;
 
 -- 109. Calculate the number of days each customer has been registered (from registration_date to current date)
 
+
+
 -- 110. Display each sale and extract the year and month from the sale date
+
+
+SELECT 
+		s.sale_id,
+		s.sale_date,
+		s.total_amount,
+		TO_CHAR(s.sale_date, 'Month') AS month_of_sale,
+		EXTRACT (YEAR FROM s.sale_date) AS year_of_sale
+FROM ASSIGNMENT.sales s 
+
 
 -- 111. Display each customer’s email and replace null values with 'No Email Provided' using COALESCE
 
+
+
 -- 112. Find customers who do not have an email address
+SELECT *
+FROM ASSIGNMENT.customers c
+WHERE c.email IS NULL 
+;
+
 
 -- 113. Find products that have never been sold using a subquery
 
@@ -1410,6 +1474,9 @@ GROUP BY
 -- 138. Replace empty strings in phone numbers with NULL if any
 
 -- 139. Extract the year from registration_date and handle any NULL dates gracefully if any
-
+SELECT 
+		c.customer_id,
+		EXTRACT (YEAR FROM c.registration_date)
+FROM ASSIGNMENT.customers c ;
 
 
